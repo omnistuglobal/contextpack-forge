@@ -19,6 +19,12 @@ const ISSUE_FIELDS = [
   'resolutiondate',
 ];
 
+/** Confluence returns web UI links without the /wiki prefix; the app runs on the Jira host, so add it. */
+function confluenceHref(webui) {
+  if (!webui) return null;
+  return webui.startsWith('/wiki') ? webui : `/wiki${webui}`;
+}
+
 async function readJson(response, what) {
   if (!response.ok) {
     const body = await response.text();
@@ -108,7 +114,7 @@ export async function searchPages(cql, limit = 10) {
     return {
       id: content.id,
       title: content.title || '(untitled)',
-      href: links.webui || null,
+      href: confluenceHref(links.webui),
       space: content.space ? content.space.name || content.space.key : null,
       lastModified: content.version ? content.version.when : null,
       excerpt: (result.excerpt || '').replace(/\s+/g, ' ').slice(0, 400),
@@ -168,5 +174,5 @@ export async function createConfluencePage({ spaceKey, title, storageHtml }) {
     }),
   });
   const page = await readJson(response, 'Creating the Confluence page');
-  return { id: page.id, title: page.title, href: page._links && page._links.webui ? page._links.webui : null };
+  return { id: page.id, title: page.title, href: confluenceHref(page._links && page._links.webui) };
 }
