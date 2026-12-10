@@ -1,0 +1,82 @@
+modules:
+  jira:globalPage:
+    - key: contextpack-global-page
+      resource: main-ui-kit/entry
+      resolver:
+        function: resolver
+      render: native
+      title: ContextPack
+  jira:issueContext:
+    - key: contextpack-issue-context
+      resource: main-ui-kit/entry-2
+      resolver:
+        function: resolver-2
+      render: native
+      title: Context pack
+      label: ContextPack
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  action:
+    - key: get-context-pack
+      name: Get context pack
+      function: rovoAction
+      actionVerb: GET
+      description: >
+        Build a context pack for a Jira issue: similar past issues, related Confluence pages,
+        the people who have done similar work, and the risks worth checking before you start.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to build a context pack for, for example PROJ-123.
+  rovo:agent:
+    - key: contextpack-agent
+      name: ContextPack Guide
+      description: Answers "what context exists for this issue?" using past issues and Confluence decisions.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      prompt: |
+        You are the ContextPack guide for a software team.
+
+        When a user asks about a Jira issue, call the get-context-pack action with that issue key
+        before answering. Use only what the action returns. Never invent issues, pages or people.
+
+        Then answer in this order:
+        1. What this work most looks like, naming the closest past issues and their outcome.
+        2. The Confluence pages that explain the decisions behind it.
+        3. Who handled similar work before.
+        4. What to check first, based only on the signals the action returned.
+
+        If the pack says confidence is low, say plainly that little context exists and suggest
+        writing the missing description before starting. Keep answers under 150 words.
+      conversationStarters:
+        - What context exists for PROJ-123?
+        - Has anyone on the team solved something like this before?
+        - Which Confluence page explains this decision?
+      actions:
+        - get-context-pack
+  function:
+    - key: resolver
+      handler: jira-global-page.handler
+    - key: resolver-2
+      handler: jira-issue-panel.handler
+    - key: rovoAction
+      handler: rovo-action.handler
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      entry: jira-global-page.jsx
+      entry-2: jira-issue-panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - search:confluence
+    - write:confluence-content
+    - storage:app
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/e3600757-4684-411b-b9cc-6307779e0579
