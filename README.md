@@ -22,7 +22,8 @@ Built for Codegeist 2026 (Apps for Software Teams).
 - **Project context health (global page).** Scans the 50 most recently updated issues in a project and reports
   how many have no real description, how many are unassigned, the recurring terms, and the biggest gaps.
 - **Rovo agent and action.** The app ships a `get-context-pack` Rovo action and a "ContextPack Guide" Rovo agent,
-  so a Rovo agent can answer "what context exists for PROJ-123?" using the same pack.
+  so a Rovo agent can answer "what context exists for PROJ-123?" using the same pack. The manifest also declares a
+  `rovo:mcp` module exposing that action as an MCP tool.
 
 ## How the matching works
 
@@ -49,7 +50,10 @@ No LLM is called. No data leaves Atlassian. The ranking is deterministic and uni
 - **First use asks for consent.** Because the app calls Atlassian APIs on the user's behalf, the first call may
   show Atlassian's "Allow access" prompt once; after that the pack loads normally. Scopes are granted at install.
 - **Rovo agent testing is limited**: the agent and action modules deploy and pass lint, but were not exercised
-  in Rovo Chat during the build.
+  in Rovo Chat during the build, and the MCP tool was not invoked from an MCP client.
+- **Teamwork Graph enrichment is wired but off.** `src/lib/graph.mjs` can add each expert's team and goal to the
+  pack, but this site's Teamwork Graph gateway answers a curated query with a `/graphStore/cypherQueryV2` error,
+  so `GRAPH_ENRICHMENT_ENABLED` is false and the pack is built without graph context.
 
 ## Privacy and terms
 
@@ -61,7 +65,7 @@ In one line: the app runs entirely inside Forge, stores nothing outside Atlassia
 
 ## Scopes
 
-`read:jira-work`, `write:jira-work`, `search:confluence`, `read:space:confluence`, `write:page:confluence`, `storage:app`.
+`read:jira-work`, `write:jira-work`, `search:confluence`, `read:space:confluence`, `write:page:confluence`, `storage:app`, plus `read:graph:user:atlassian`, `read:graph:team:atlassian`, `read:graph:goal:atlassian`, `read:graph:project:atlassian` for the Teamwork Graph read described below.
 
 ## Develop
 
