@@ -70,6 +70,54 @@ const App = () => {
     }
   };
 
+  const copyMarkdown = async () => {
+    if (!pack || !pack.issue) return;
+    const lines = [];
+    lines.push(`# Context pack: ${pack.issue.key} - ${pack.issue.summary || ''}`);
+    lines.push('');
+    lines.push(`Confidence: ${pack.confidence || 'unknown'}`);
+    if (pack.issue.status) lines.push(`Status: ${pack.issue.status}`);
+    if (pack.retrieval) lines.push(`Retrieval: ${pack.retrieval}`);
+    if (pack.experts && pack.experts.length) {
+      lines.push('', `People who did similar work: ${pack.experts.map((e) => `${e.name} (${e.count})`).join(', ')}`);
+    }
+    if (pack.signals && pack.signals.length) {
+      lines.push('', '## What to check');
+      pack.signals.forEach((signal) => lines.push(`- ${signal.text}`));
+    }
+    if (pack.precedents && pack.precedents.length) {
+      lines.push('', '## Similar past issues');
+      pack.precedents.forEach((item) => {
+        const matched = item.matched && item.matched.length ? ` (matched: ${item.matched.join(', ')})` : '';
+        lines.push(`- ${item.key} [${item.status}] ${item.summary}${matched}`);
+      });
+    }
+    if (pack.decisions && pack.decisions.length) {
+      lines.push('', '## Related Confluence pages');
+      pack.decisions.forEach((page) => {
+        const matched = page.matched && page.matched.length ? ` (matched: ${page.matched.join(', ')})` : '';
+        lines.push(`- ${page.title}${page.space ? ` [${page.space}]` : ''}${matched}`);
+      });
+    }
+    if (pack.terms && pack.terms.length) lines.push('', `Terms used: ${pack.terms.join(', ')}`);
+    const markdown = lines.join('\n');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(markdown);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = markdown;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+      }
+      setNotice({ appearance: 'success', text: 'Context pack copied as Markdown. Paste it anywhere.' });
+    } catch (error) {
+      setNotice({ appearance: 'error', text: `Could not copy the pack: ${error.message}` });
+    }
+  };
+
   const saveToConfluence = async () => {
     setBusy('confluence');
     setNotice(null);
@@ -203,6 +251,9 @@ const App = () => {
         <Inline space="space.050">
           <Button appearance="primary" onClick={postComment} isDisabled={busy !== null || !hasContext}>
             {busy === 'comment' ? 'Posting...' : 'Comment'}
+          </Button>
+          <Button appearance="subtle" onClick={copyMarkdown} isDisabled={busy !== null || !hasContext}>
+            Copy as Markdown
           </Button>
           <Button appearance="subtle" onClick={() => load(true)} isDisabled={busy !== null}>
             Refresh

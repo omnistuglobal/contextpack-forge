@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import { buildPack, buildCommentMarkdown, buildConfluenceStorage } from '../lib/pack.mjs';
-import { getIssue, searchIssues, searchPages, listRecentIssues, addComment, createConfluencePage, spaceExists } from '../lib/atlassian.mjs';
+import { getIssue, searchIssues, searchPages, listRecentIssues, addComment, createConfluencePage } from '../lib/atlassian.mjs';
 import { cached, invalidate } from '../lib/cache.mjs';
 
 const resolver = new Resolver();
@@ -49,9 +49,8 @@ resolver.define('saveToConfluence', async (req) => {
   const requestedSpace = ((req.payload && req.payload.spaceKey) || '').trim().toUpperCase();
   if (!requestedSpace) throw new Error('Enter the Confluence space key to save into, for example MSD.');
   const pack = await loadPack(issueKey);
-  if (!(await spaceExists(requestedSpace))) {
-    throw new Error(`No Confluence space with the key ${requestedSpace}. Check the space key and try again.`);
-  }
+  // No space pre-check: reading a space needs its own Confluence scope, and the create call
+  // already answers with a clear error when the space key is wrong. One fewer thing to grant.
   const title = `Context pack - ${pack.issue.key} - ${new Date().toISOString().slice(0, 10)}`;
   const page = await createConfluencePage({
     spaceKey: requestedSpace,

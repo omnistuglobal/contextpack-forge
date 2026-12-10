@@ -144,16 +144,27 @@ export async function spaceExists(spaceKey) {
   return true;
 }
 
+/** Find the numeric id of a Confluence space by key. Confluence v2 pages need the id, not the key. */
+export async function findSpaceId(spaceKey) {
+  const response = await asUser().requestConfluence(route`/wiki/api/v2/spaces?keys=${spaceKey}&limit=1`);
+  const data = await readJson(response, 'Looking up the Confluence space');
+  const space = data.results && data.results[0];
+  return space ? String(space.id) : null;
+}
+
 /** Create a Confluence page holding the context pack, and return where it landed. */
 export async function createConfluencePage({ spaceKey, title, storageHtml }) {
-  const response = await asUser().requestConfluence(route`/wiki/rest/api/content`, {
+  const spaceId = await findSpaceId(spaceKey);
+  if (!spaceId) throw new Error(`No Confluence space with the key ${spaceKey}. Check the space key and try again.`);
+  // Confluence Cloud answers 410 Gone on the v1 content endpoint for Forge apps, so create via v2.
+  const response = await asUser().requestConfluence(route`/wiki/api/v2/pages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      type: 'page',
+      spaceId,
+      status: 'current',
       title,
-      space: { key: spaceKey },
-      body: { storage: { value: storageHtml, representation: 'storage' } },
+      body: { representation: 'storage', value: storageHtml },
     }),
   });
   const page = await readJson(response, 'Creating the Confluence page');

@@ -18,6 +18,7 @@ Built for Codegeist 2026 (Apps for Software Teams).
   see the reasoning instead of trusting a black box.
 - **Write the context back.** One click posts the pack as a Jira comment, so the context stays with the work.
   Another saves the pack as a Confluence page in a space you name, so the next person finds it in search.
+- **Take it with you.** Copy as Markdown puts the whole pack on the clipboard for a doc, a ticket or a chat.
 - **Project context health (global page).** Scans the 50 most recently updated issues in a project and reports
   how many have no real description, how many are unassigned, the recurring terms, and the biggest gaps.
 - **Rovo agent and action.** The app ships a `get-context-pack` Rovo action and a "ContextPack Guide" Rovo agent,
@@ -45,8 +46,8 @@ No LLM is called. No data leaves Atlassian. The ranking is deterministic and uni
   precedents and pages; medium means some context; low means almost nothing was found.
 - **The save-to-Confluence and post-comment actions write as the user**, so they need the user's own write
   permission on that project or space.
-- **First use asks for consent.** Because the app calls Atlassian APIs on the user's behalf, Jira shows an
-  "Allow access" prompt in the panel once; after that the pack loads normally.
+- **First use asks for consent.** Because the app calls Atlassian APIs on the user's behalf, the first call may
+  show Atlassian's "Allow access" prompt once; after that the pack loads normally. Scopes are granted at install.
 - **Rovo agent testing is limited**: the agent and action modules deploy and pass lint, but were not exercised
   in Rovo Chat during the build.
 
@@ -60,7 +61,7 @@ In one line: the app runs entirely inside Forge, stores nothing outside Atlassia
 
 ## Scopes
 
-`read:jira-work`, `write:jira-work`, `search:confluence`, `write:confluence-content`, `storage:app`.
+`read:jira-work`, `write:jira-work`, `search:confluence`, `read:space:confluence`, `write:page:confluence`, `storage:app`.
 
 ## Develop
 

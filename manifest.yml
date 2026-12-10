@@ -72,7 +72,8 @@ permissions:
     - read:jira-work
     - write:jira-work
     - search:confluence
-    - write:confluence-content
+    - read:space:confluence
+    - write:page:confluence
     - storage:app
 app:
   runtime:

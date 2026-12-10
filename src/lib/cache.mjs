@@ -1,6 +1,6 @@
 // Small read-through cache in Forge KVS, so re-opening a panel does not re-run every search.
 
-import kvs from '@forge/kvs';
+import { kvs } from '@forge/kvs';
 
 const PREFIX = 'contextpack:v1:';
 const TTL_MS = 10 * 60 * 1000;
