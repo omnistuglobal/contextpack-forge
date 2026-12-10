@@ -163,16 +163,29 @@ export async function createConfluencePage({ spaceKey, title, storageHtml }) {
   const spaceId = await findSpaceId(spaceKey);
   if (!spaceId) throw new Error(`No Confluence space with the key ${spaceKey}. Check the space key and try again.`);
   // Confluence Cloud answers 410 Gone on the v1 content endpoint for Forge apps, so create via v2.
-  const response = await asUser().requestConfluence(route`/wiki/api/v2/pages`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      spaceId,
-      status: 'current',
-      title,
-      body: { representation: 'storage', value: storageHtml },
-    }),
-  });
+  const create = (pageTitle) =>
+    asUser().requestConfluence(route`/wiki/api/v2/pages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        spaceId,
+        status: 'current',
+        title: pageTitle,
+        body: { representation: 'storage', value: storageHtml },
+      }),
+    });
+
+  let response = await create(title);
+  if (response.status === 400) {
+    // Confluence refuses a second page with the same title. Save again with a short time suffix
+    // instead of making the user rename it by hand.
+    const body = await response.text();
+    if (!/already exi/i.test(body)) {
+      throw new Error(`Creating the Confluence page failed with 400: ${body.slice(0, 300)}`);
+    }
+    const stamp = new Date().toISOString().slice(11, 16).replace(':', '');
+    response = await create(`${title} ${stamp}`);
+  }
   const page = await readJson(response, 'Creating the Confluence page');
   return { id: page.id, title: page.title, href: confluenceHref(page._links && page._links.webui) };
 }
