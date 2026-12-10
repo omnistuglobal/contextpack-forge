@@ -1,4 +1,9 @@
 modules:
+  rovo:mcp:
+    - key: contextpack-mcp
+      name: ContextPack MCP
+      tools:
+        - get-context-pack
   jira:globalPage:
     - key: contextpack-global-page
       resource: main-ui-kit/entry
@@ -75,9 +80,21 @@ permissions:
     - read:space:confluence
     - write:page:confluence
     - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+    - read:graph:project:atlassian
 app:
   runtime:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/e3600757-4684-411b-b9cc-6307779e0579
+  rovo:
+    tag: ctxpack
+    description: Shows the past issues, pages and people that already answer a Jira issue
+    keywords:
+      - context
+      - jira
+      - confluence
+      - precedents

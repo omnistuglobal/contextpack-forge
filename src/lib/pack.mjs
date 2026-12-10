@@ -3,6 +3,7 @@
 
 import { adfToText, keyTerms, quoteValue, tokenize } from './text.mjs';
 import { bm25Rank, matchedTerms } from './rank.mjs';
+import { expertLabel } from './graph.mjs';
 
 export function buildJql({ projectKey, issueKey, terms, days = 365 }) {
   const textClause = terms.map((term) => `text ~ "${quoteValue(term)}"`).join(' OR ');
@@ -86,6 +87,7 @@ export async function buildPack({ issueKey, deps, now = Date.now() }) {
       status: describeStatus(doc.hit),
       resolved: Boolean(doc.hit.resolved),
       assignee: doc.hit.assignee || null,
+      assigneeAccountId: doc.hit.assigneeAccountId || null,
       updated: doc.hit.updated || null,
       score: Number(score.toFixed(3)),
       matched: matchedTerms(terms, `${doc.hit.summary} ${doc.hit.descriptionText || ''}`).slice(0, 4),
@@ -107,10 +109,17 @@ export async function buildPack({ issueKey, deps, now = Date.now() }) {
   const people = new Map();
   for (const precedent of rankedPrecedents) {
     if (!precedent.assignee) continue;
-    people.set(precedent.assignee, (people.get(precedent.assignee) || 0) + 1);
+    // Key by account id when there is one, so two people with the same display name stay apart.
+    const key = precedent.assigneeAccountId || precedent.assignee;
+    const entry = people.get(key) || {
+      name: precedent.assignee,
+      count: 0,
+      accountId: precedent.assigneeAccountId || null,
+    };
+    entry.count += 1;
+    people.set(key, entry);
   }
-  const experts = [...people.entries()]
-    .map(([name, count]) => ({ name, count }))
+  const experts = [...people.values()]
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, 3);
 
@@ -197,7 +206,7 @@ export function buildCommentMarkdown(pack) {
     }
   }
   if (pack.experts.length) {
-    lines.push('', `*People who handled similar work:* ${pack.experts.map((e) => `${e.name} (${e.count})`).join(', ')}`);
+    lines.push('', `*People who handled similar work:* ${pack.experts.map(expertLabel).join(', ')}`);
   }
   if (pack.signals.length) {
     lines.push('', '*Signals*');
@@ -236,8 +245,8 @@ export function buildConfluenceStorage(pack) {
     parts.push('</ul>');
   }
   if (pack.experts.length) {
-    parts.push(`<h2>Who has done this before</h2><p>${escape(pack.experts.map((e) => `${e.name} (${e.count})`).join(', '))}</p>`);
+    parts.push(`<h2>Who has done this before</h2><p>${escape(pack.experts.map(expertLabel).join(', '))}</p>`);
   }
-  parts.push('<p>Built by ContextPack from this project\'s Jira history and its Confluence pages.</p>');
+  parts.push('<p>Built by ContextPack from this project\'s Jira history and its Confluence pages. </p>');
   return parts.join('');
 }

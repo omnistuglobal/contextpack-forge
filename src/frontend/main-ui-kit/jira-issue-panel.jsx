@@ -12,6 +12,7 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { expertLabel } from '../../lib/graph.mjs';
 
 const CONFIDENCE_APPEARANCE = { high: 'success', medium: 'info', low: 'warning' };
 
@@ -79,7 +80,7 @@ const App = () => {
     if (pack.issue.status) lines.push(`Status: ${pack.issue.status}`);
     if (pack.retrieval) lines.push(`Retrieval: ${pack.retrieval}`);
     if (pack.experts && pack.experts.length) {
-      lines.push('', `People who did similar work: ${pack.experts.map((e) => `${e.name} (${e.count})`).join(', ')}`);
+      lines.push('', `People who did similar work: ${pack.experts.map(expertLabel).join(', ')}`);
     }
     if (pack.signals && pack.signals.length) {
       lines.push('', '## What to check');
@@ -231,7 +232,11 @@ const App = () => {
         {pack.experts.length > 0 && (
           <Box>
             <Heading as="h5">Who has done this before</Heading>
-            <Text>{pack.experts.map((expert) => `${expert.name} (${expert.count})`).join(', ')}</Text>
+            <Stack space="space.050">
+              {pack.experts.map((expert) => (
+                <Text key={expert.accountId || expert.name}>{expertLabel(expert)}</Text>
+              ))}
+            </Stack>
           </Box>
         )}
 

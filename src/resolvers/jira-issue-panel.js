@@ -1,6 +1,15 @@
 import Resolver from '@forge/resolver';
 import { buildPack, buildCommentMarkdown, buildConfluenceStorage } from '../lib/pack.mjs';
-import { getIssue, searchIssues, searchPages, listRecentIssues, addComment, createConfluencePage } from '../lib/atlassian.mjs';
+import {
+  getIssue,
+  searchIssues,
+  searchPages,
+  listRecentIssues,
+  addComment,
+  createConfluencePage,
+  requestGraph,
+} from '../lib/atlassian.mjs';
+import { enrichExperts } from '../lib/graph.mjs';
 import { cached, invalidate } from '../lib/cache.mjs';
 
 const resolver = new Resolver();
@@ -16,9 +25,17 @@ function issueKeyFrom(req) {
 async function loadPack(issueKey, { force = false } = {}) {
   const cacheKey = `pack:${issueKey}`;
   if (force) await invalidate(cacheKey);
-  const { value, cached: fromCache } = await cached(cacheKey, () =>
-    buildPack({ issueKey, deps: { getIssue, searchIssues, searchPages, listRecentIssues } })
-  );
+  const { value, cached: fromCache } = await cached(cacheKey, async () => {
+    const pack = await buildPack({ issueKey, deps: { getIssue, searchIssues, searchPages, listRecentIssues } });
+    // Team and goal context for the people the pack named, cached per person so repeat loads are free.
+    return enrichExperts(pack, {
+      requestGraph: async (query, variables) => {
+        const accountId = String((variables && variables.userId) || '').split('/').pop();
+        const { value: data } = await cached(`graph:${accountId}`, () => requestGraph(query, variables));
+        return data;
+      },
+    });
+  });
   return { ...value, fromCache };
 }
 

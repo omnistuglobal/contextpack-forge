@@ -46,7 +46,9 @@ function mapIssue(issue) {
     resolved: Boolean(fields.resolution) || (fields.status && fields.status.statusCategory && fields.status.statusCategory.key === 'done'),
     resolution: fields.resolution ? fields.resolution.name : null,
     assignee: fields.assignee ? fields.assignee.displayName : null,
+    assigneeAccountId: fields.assignee ? fields.assignee.accountId || null : null,
     reporter: fields.reporter ? fields.reporter.displayName : null,
+    reporterAccountId: fields.reporter ? fields.reporter.accountId || null : null,
     labels: fields.labels || [],
     components: (fields.components || []).map((component) => component.name),
     projectKey: fields.project ? fields.project.key : null,
@@ -188,4 +190,23 @@ export async function createConfluencePage({ spaceKey, title, storageHtml }) {
   }
   const page = await readJson(response, 'Creating the Confluence page');
   return { id: page.id, title: page.title, href: confluenceHref(page._links && page._links.webui) };
+}
+
+/**
+ * Teamwork Graph read as the signed-in user. Only Forge functions can call this, so the issue panel,
+ * the Rovo action and the MCP tool all go through here. Missing graph scopes return empty data
+ * instead of an error, which is why callers treat an empty result as "no graph context".
+ */
+export async function requestGraph(query, variables) {
+  // The panel runs inside an issue context, and the runtime would attach that context ARI, which
+  // routes the query to the legacy Cypher resolver. Send an explicit (empty) context header so the
+  // curated-query fields resolve normally.
+  const response = await asUser().requestTeamworkGraph(query, variables, undefined, undefined, {
+    'X-Query-Context': '',
+  });
+  const json = await readJson(response, 'Reading the Teamwork Graph');
+  if (json.errors && json.errors.length) {
+    throw new Error(json.errors.map((error) => error.message).join('; ').slice(0, 300));
+  }
+  return json.data || {};
 }
