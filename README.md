@@ -50,6 +50,14 @@ No LLM is called. No data leaves Atlassian. The ranking is deterministic and uni
 - **Rovo agent testing is limited**: the agent and action modules deploy and pass lint, but were not exercised
   in Rovo Chat during the build.
 
+## Privacy and terms
+
+- Privacy policy: [PRIVACY.md](PRIVACY.md)
+- Terms of service: [TERMS.md](TERMS.md)
+
+In one line: the app runs entirely inside Forge, stores nothing outside Atlassian, and keeps a
+10 minute cache of the pack per issue key. No external AI service is called.
+
 ## Scopes
 
 `read:jira-work`, `write:jira-work`, `search:confluence`, `write:confluence-content`, `storage:app`.
