@@ -85,7 +85,7 @@ test('enrichExperts bounds the number of lookups and never throws on a failed on
     if (variables.userId.endsWith('/a')) throw new Error('graph said no');
     return { teams: { edges: [{ node: { displayName: 'Team B' } }] }, goals: { edges: [] } };
   };
-  const enriched = await enrichExperts(pack, { requestGraph, maxExperts: 2 });
+  const enriched = await enrichExperts(pack, { requestGraph, maxExperts: 2, enabled: true });
   assert.equal(calls.length, 2);
   assert.equal(enriched.experts[0].graph, undefined);
   assert.equal(enriched.experts[1].graph.teams[0], 'Team B');
@@ -94,10 +94,12 @@ test('enrichExperts bounds the number of lookups and never throws on a failed on
 
 test('enrichExperts is a no-op without an account id or a graph client', async () => {
   const pack = { experts: [{ name: 'A', count: 1 }], signals: [] };
-  const noIds = await enrichExperts(pack, { requestGraph: async () => ({}) });
+  const off = await enrichExperts(pack, { requestGraph: async () => ({}) });
+  assert.equal(off, pack);
+  const noIds = await enrichExperts(pack, { requestGraph: async () => ({}), enabled: true });
   assert.deepEqual(noIds.experts, pack.experts);
   assert.equal(noIds.graphDebug.skipped, 'no account ids');
-  const noClient = await enrichExperts({ experts: [{ name: 'A', count: 1, accountId: 'a' }], signals: [] }, {});
+  const noClient = await enrichExperts({ experts: [{ name: 'A', count: 1, accountId: 'a' }], signals: [] }, { enabled: true });
   assert.equal(noClient.graphDebug.skipped, 'no client');
   assert.match(EXPERT_GRAPH_QUERY, /atlassianUserGoalsAndProjects/);
 });

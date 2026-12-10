@@ -201,9 +201,10 @@ export async function requestGraph(query, variables) {
   // The panel runs inside an issue context, and the runtime would attach that context ARI, which
   // routes the query to the legacy Cypher resolver. Send an explicit (empty) context header so the
   // curated-query fields resolve normally.
-  const response = await asUser().requestTeamworkGraph(query, variables, undefined, undefined, {
-    'X-Query-Context': '',
-  });
+  // requestTeamworkGraph posts to the documented /graphql/twg gateway. Curated queries are not
+  // resolvable from this site yet (see GRAPH_ENRICHMENT_ENABLED in graph.mjs), so this path is
+  // wired but not called in the default build.
+  const response = await asUser().requestTeamworkGraph(query, variables);
   const json = await readJson(response, 'Reading the Teamwork Graph');
   if (json.errors && json.errors.length) {
     throw new Error(json.errors.map((error) => error.message).join('; ').slice(0, 300));

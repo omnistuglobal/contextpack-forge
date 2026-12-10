@@ -2,6 +2,12 @@
 // goal, using the Atlassian Teamwork Graph API. Pure parsing and merging live here so they are unit
 // tested; the network call is injected.
 
+/**
+ * Teamwork Graph enrichment is wired but disabled in the shipped build: see enrichExperts for why.
+ * Flip this to true once curated queries resolve on the site.
+ */
+export const GRAPH_ENRICHMENT_ENABLED = false;
+
 /** ARIs for Atlassian users take the account id as it comes back from Jira. */
 export function userAri(accountId) {
   const id = String(accountId || '').trim();
@@ -93,7 +99,13 @@ export function attachExpertGraph(pack, byAccountId) {
  * Look up graph context for the people the pack already named. Bounded to two experts so a slow
  * graph never stalls the panel, and a failure here never breaks the pack.
  */
-export async function enrichExperts(pack, { requestGraph, maxExperts = 2 } = {}) {
+export async function enrichExperts(pack, { requestGraph, maxExperts = 2, enabled = GRAPH_ENRICHMENT_ENABLED } = {}) {
+  // Off in the shipped build. The read is implemented and unit tested, but this site's Teamwork
+  // Graph gateway answers a curated query with "The field at path '/graphStore/cypherQueryV2' was
+  // declared as a non null type..." - it routes curated queries into the retired Cypher resolver.
+  // requestGraph (/graphql) returns nothing usable either. Until the routing works, the pack is
+  // built without graph context rather than paying two failed calls on every panel load.
+  if (!enabled) return pack;
   const targets = (pack.experts || []).filter((expert) => expert.accountId).slice(0, maxExperts);
   if (!requestGraph || !targets.length) {
     return {
